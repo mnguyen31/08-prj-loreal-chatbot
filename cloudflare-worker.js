@@ -1,3 +1,5 @@
+// Copy this code into your Cloudflare Worker script
+
 export default {
   async fetch(request, env) {
     const corsHeaders = {
@@ -7,77 +9,33 @@ export default {
       "Content-Type": "application/json",
     };
 
+    // Handle CORS preflight requests
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: corsHeaders });
     }
 
-    if (request.method !== "POST") {
-      return new Response(
-        JSON.stringify({ error: "Only POST requests are supported." }),
-        { status: 405, headers: corsHeaders },
-      );
-    }
-
     const apiKey = env.OPENAI_API_KEY;
+    const apiUrl = "https://api.openai.com/v1/chat/completions";
+    const userInput = await request.json();
 
-    if (!apiKey) {
-      return new Response(
-        JSON.stringify({ error: "Missing OPENAI_API_KEY secret." }),
-        { status: 500, headers: corsHeaders },
-      );
-    }
+    const requestBody = {
+      model: "gpt-4o",
+      messages: userInput.messages,
+      max_completion_tokens: 800,
+      temperature: 0.5,
+      frequency_penalty: 0.8,
+    };
 
-    const body = await request.json().catch(() => ({}));
-
-    if (!Array.isArray(body.messages) || body.messages.length === 0) {
-      return new Response(
-        JSON.stringify({
-          error: "Request body must include a messages array.",
-        }),
-        { status: 400, headers: corsHeaders },
-      );
-    }
-
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetch(apiUrl, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model: "gpt-4.1",
-        messages: body.messages,
-        max_tokens: 300,
-      }),
+      body: JSON.stringify(requestBody),
     });
 
-    const data = await response.json().catch(() => ({}));
-
-    if (data.error) {
-      const isInvalidKey = data.error.code === "invalid_api_key";
-      const status = response.ok ? (isInvalidKey ? 401 : 502) : response.status;
-      const safeError = isInvalidKey
-        ? {
-            error: {
-              message:
-                "The Cloudflare Worker API key is invalid. Update OPENAI_API_KEY in Worker Secrets and deploy again.",
-              code: "invalid_api_key",
-            },
-          }
-        : data;
-
-      return new Response(JSON.stringify(safeError), {
-        status,
-        headers: corsHeaders,
-      });
-    }
-
-    if (!response.ok) {
-      return new Response(JSON.stringify(data), {
-        status: response.status,
-        headers: corsHeaders,
-      });
-    }
+    const data = await response.json();
 
     return new Response(JSON.stringify(data), { headers: corsHeaders });
   },

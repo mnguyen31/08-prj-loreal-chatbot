@@ -4,7 +4,7 @@ const userInput = document.getElementById("userInput");
 const chatWindow = document.getElementById("chatWindow");
 
 // Replace this with your deployed Cloudflare Worker URL.
-const API_URL = "https://misty-feather-7f6c.melinda-nguyen-school.workers.dev/";
+const API_URL = "https://frosty-grass-f200.melinda-nguyen-school.workers.dev/";
 
 // System prompt that keeps the chatbot focused on L'Oréal-related questions.
 const SYSTEM_PROMPT =
